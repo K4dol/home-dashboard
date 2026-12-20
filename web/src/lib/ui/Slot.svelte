@@ -3,7 +3,7 @@
   import { forSlot } from '$lib/plugins.js';
 
   let { name } = $props();
-  const found = forSlot(name);
+  const found = $derived(forSlot(name));
 </script>
 
 {#each found as p (p.name)}

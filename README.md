@@ -64,7 +64,7 @@ git clone https://github.com/K4dol/home-dashboard.git
 cd home-dashboard
 uv sync
 (cd web && npm ci && npm run build)
-uv run python -m homedash.auth add admin          # asks for a password (min. 8 characters)
+uv run python -m homedash.auth add admin          # asks for a password (min. 10 characters)
 DEMO=true CONFIG_FILE=config/dashboard.example.yaml uv run python -m homedash.app
 ```
 

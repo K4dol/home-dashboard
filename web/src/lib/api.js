@@ -85,7 +85,3 @@ export const getNotifyHistory = (day) => api(`/push/history?day=${day}`);
 /** Journal eines Dienstes im LXC (nur Admins) */
 export const getLogs = ({ unit, level, quiet, q, limit = 300 }) =>
   api(`/logs?${new URLSearchParams({ unit, level, quiet, q, limit })}`);
-
-export const listWatches = () => api('/watch/devices');
-export const confirmWatch = (code, name) => api('/watch/pair/confirm', json('POST', { code, name }));
-export const removeWatch = (id) => api(`/watch/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });

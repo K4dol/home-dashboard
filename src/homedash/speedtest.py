@@ -144,7 +144,7 @@ class Speedtest:
         }
 
     async def latest(self) -> dict | None:
-        """Letzte fertige Messung (Uhr-Kachel); ohne Tracker None, Fehler als {"error": …}"""
+        """Letzte fertige Messung (für Plugins); ohne Tracker None, Fehler als {"error": …}"""
         if not self.configured:
             return None
         recent = await self.recent.get()

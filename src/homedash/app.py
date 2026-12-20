@@ -1075,7 +1075,7 @@ def main() -> None:
             "HA_TOKEN is missing in .env (long-lived access token from HA), "
             "or start with DEMO=true."
         )
-    # Offene Streams (Hausplan-Ereignisse, Kamera) halten das Beenden sonst bis zum systemd-Timeout
+    # Offene Streams (Kamera, Ereignisse von Plugins) halten das Beenden sonst bis zum systemd-Timeout
     # auf; die Browser verbinden sich nach dem Neustart von selbst wieder
     uvicorn.run(
         create_app(e),
