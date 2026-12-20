@@ -2,6 +2,7 @@
 // Gäste behalten sie nur in diesem Browser (localStorage).
 import { api } from '$lib/api.js';
 import { toast } from '$lib/ha.svelte.js';
+import { t } from '$lib/i18n.svelte.js';
 
 const KEY = 'zuhause-anordnung';
 const SAVE_DELAY = 700;

@@ -1,6 +1,7 @@
 // Server und Netzwerk (Backend /api/server, /api/network, /api/speedtest): Abfrage und Formate
 import { api } from '$lib/api.js';
 import { fmt, fmtHours } from '$lib/format.js';
+import { t } from '$lib/i18n.svelte.js';
 
 export const serverOverview = () => api('/server');
 export const serverLinks = () => api('/server/links');
@@ -41,7 +42,7 @@ export function fmtUptime(s) {
   const d = Math.floor(s / 86400);
   if (!d) return fmtHours(s / 3600);
   const h = Math.floor((s % 86400) / 3600);
-  return `${d} ${d === 1 ? 'Tag' : 'Tage'}${h ? ` ${h} h` : ''}`;
+  return `${d === 1 ? t('1 Tag') : t('{n} Tage', { n: d })}${h ? ` ${h} h` : ''}`;
 }
 
 export const pct = (a, b) => (a != null && b ? (a / b) * 100 : null);

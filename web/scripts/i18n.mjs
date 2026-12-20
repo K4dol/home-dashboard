@@ -38,5 +38,13 @@ const missing = [...keys].filter(([k]) => !(k in en));
 const unused = Object.keys(en).filter((k) => !keys.has(k) && !k.startsWith('@'));
 for (const [k, f] of missing) console.log(`missing  ${JSON.stringify(k)}  (${f})`);
 if (process.argv.includes('--unused')) for (const k of unused) console.log(`unused   ${JSON.stringify(k)}`);
+// t() used without importing it: the page would crash at run time ("t is not a function")
+const USES = /(^|[^.\w$])t\(\s*['"`]/m;
+const IMPORTS = /import\s*\{[^}]*\bt\b[^}]*\}\s*from|(?:const|let|function)\s+t\b/;
+const unimported = files.filter((f) => {
+  const src = fs.readFileSync(f, 'utf8');
+  return USES.test(src) && !IMPORTS.test(src);
+});
+for (const f of unimported) console.log(`no import  t() in ${path.relative(root, f)}`);
 console.log(`${keys.size} texts, ${missing.length} missing, ${unused.length} unused`);
-process.exit(missing.length ? 1 : 0);
+process.exit(missing.length || unimported.length ? 1 : 0);

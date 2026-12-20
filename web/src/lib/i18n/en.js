@@ -443,6 +443,7 @@ export default {
   "Die Kamera spielt dein Mikrofon ab. Endet nach {a} Minuten von selbst.": "The camera plays your microphone. Ends by itself after {a} minutes.",
   "Einmal tippen, sprechen, nochmal tippen zum Beenden.": "Tap once, talk, tap again to stop.",
   "1 Tag": "1 day",
+  "{n} Tage": "{n} days",
   "1 Jahr": "1 year",
   "im letzten Jahr": "in the last year",
   "in den letzten {days} Tagen": "in the last {days} days",
