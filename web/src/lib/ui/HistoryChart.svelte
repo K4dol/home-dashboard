@@ -64,13 +64,15 @@
     try {
       let byId = {};
       if (source === 'statistics') {
-        const data = await load(`/statistics?entity_id=${ids.join(',')}&hours=${hours}&period=${period}&types=${stat}`);
+        // Zähler mit state_class total haben in HA keinen Mittelwert, nur den Stand: dann den nehmen.
+        const types = stat === 'mean' ? 'mean,state' : stat;
+        const data = await load(`/statistics?entity_id=${ids.join(',')}&hours=${hours}&period=${period}&types=${types}`);
         const missing = [];
         for (const id of ids) {
           const rows = data[id] ?? [];
           if (!rows.length) missing.push(id);
           byId[id] = rows
-            .map((r) => ({ t: typeof r.start === 'number' ? r.start : Date.parse(r.start), v: r[stat] }))
+            .map((r) => ({ t: typeof r.start === 'number' ? r.start : Date.parse(r.start), v: r[stat] ?? (stat === 'mean' ? r.state : undefined) }))
             .filter((p) => Number.isFinite(p.v));
         }
         if (missing.length) {
