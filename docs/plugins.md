@@ -10,7 +10,9 @@ along with the rest.
 ## Backend: `plugins/<name>.py`
 
 A plugin is a Python file with a `setup(ctx)` function, loaded once at start (folder:
-`PLUGINS_DIR`, default `plugins/` in the project). A plugin that fails is logged and skipped.
+`PLUGINS_DIR`, default `plugins/` in the project). Bigger plugins can be a folder with an
+`__init__.py` (a package): its modules import each other relatively (`from . import helpers`).
+Names starting with `_` are not loaded as plugins. A plugin that fails is logged and skipped.
 
 ```python
 # plugins/hello.py
@@ -37,6 +39,10 @@ def setup(ctx):
 | `tasks` | append coroutine functions here; they run with the app and stop with it |
 | `visible`, `controls` | add entity ids or glob patterns the browser may see / switch |
 | `add_page(key, default=True)` | a page that admins can grant like any other; `default=False` = new accounts don't get it |
+
+For a route that needs your page's permission, use `ctx.auth.require_page("<key>", "<label>")` as
+a dependency. When an account is deleted, the functions in `ctx.app.state.on_user_removed` are
+called with the user name (to drop tokens your plugin keeps).
 
 Rules that still apply in a plugin: keep the HA token in the backend, check permissions with the
 `auth` dependencies, and never call services that change Home Assistant's configuration.

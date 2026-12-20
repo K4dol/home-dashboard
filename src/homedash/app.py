@@ -204,7 +204,8 @@ def create_app(
     e = e or env()
     cfg_file = config_path(e)
     cfg = cfg or load_config(cfg_file)
-    policy = Policy(*setup_mod.access(cfg))
+    # One allowlist for everything: a passed-in connection (tests) brings its own
+    policy = ha.policy if ha is not None else Policy(*setup_mod.access(cfg))
     if ha is None and e.demo:
         from homedash.demo import DemoHA
 

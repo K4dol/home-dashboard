@@ -1,5 +1,5 @@
-"""Private extensions: Python files in ``PLUGINS_DIR`` (default ``plugins/`` next to ``src/``),
-loaded once at start.
+"""Private extensions: Python files or packages (folders with ``__init__.py``) in ``PLUGINS_DIR``
+(default ``plugins/`` next to ``src/``), loaded once at start.
 
 A plugin is a module with a ``setup(ctx)`` function. It may add API routes to ``ctx.app``,
 background tasks, pages and entities. Its settings live under ``plugins: <name>:`` in
@@ -67,12 +67,20 @@ def load(directory: Path, make_ctx: Callable[[str], PluginContext]) -> list[Plug
     if not directory.is_dir():
         return []
     loaded = []
-    for path in sorted(directory.glob("*.py")):
-        if path.name.startswith("_"):
+    for path in sorted(directory.iterdir()):
+        if path.name.startswith(("_", ".")):
             continue
-        name = path.stem
+        if path.is_dir() and (path / "__init__.py").is_file():
+            # A package: its modules import each other relatively (from . import helpers)
+            name, file, search = path.name, path / "__init__.py", [str(path)]
+        elif path.suffix == ".py":
+            name, file, search = path.stem, path, None
+        else:
+            continue
         try:
-            spec = importlib.util.spec_from_file_location(f"homedash_plugin_{name}", path)
+            spec = importlib.util.spec_from_file_location(
+                f"homedash_plugin_{name}", file, submodule_search_locations=search
+            )
             if spec is None or spec.loader is None:
                 continue
             module = importlib.util.module_from_spec(spec)

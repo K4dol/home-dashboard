@@ -67,6 +67,8 @@ def env(tmp_path):
         speedtest_url="",
         data_dir=tmp_path,
         static_dir=tmp_path / "nope",
+        # Never the private plugins of the checkout
+        plugins_dir=tmp_path / "no-plugins",
     )
 
 
