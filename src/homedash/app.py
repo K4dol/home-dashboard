@@ -44,6 +44,7 @@ from homedash.auth import (
     MeshUser,
     NetworkUser,
     Permissions,
+    PetsUser,
     PlantsUser,
     ServerUser,
     UserStore,
@@ -69,6 +70,8 @@ from homedash.logs import LEVELS, UNITS, LogsError, journal
 from homedash.mesh import Mesh, MeshError, MeshStore
 from homedash.modules import schema as modules_schema
 from homedash.network import Network, OPNsense, PiHole, UniFi
+from homedash.pets import MAX_DAYS as PETS_MAX_DAYS
+from homedash.pets import Pets, PetStore
 from homedash.plants import KIND as PLANTS_KIND
 from homedash.plants import Plants, PlantStore
 from homedash.policy import Policy, PolicyError
@@ -262,6 +265,7 @@ def create_app(
             "plants",
             info="Erde 30 Minuten unter der Gieß-Schwelle, dann täglich 8–20 Uhr, bis gegossen ist",
         )
+    pets = Pets(ha, lambda: app.state.cfg, PetStore(e.data_dir / "pets.json"))
     shellies = Shellies(
         ha,
         cfg.shelly,
@@ -296,6 +300,8 @@ def create_app(
             tasks.append(asyncio.create_task(mesh.run()))
         if plants.configured:
             tasks.append(asyncio.create_task(plants.run()))
+        # Läuft immer: Tiere lassen sich in der Einrichtung später dazunehmen
+        tasks.append(asyncio.create_task(pets.run()))
         if server.sensors:
             tasks.append(asyncio.create_task(server.sensors.run()))
         for ctx in loaded_plugins:
@@ -967,6 +973,13 @@ def create_app(
             return await speedtest.run()
         except RunRefused as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+    # ---- Tiere ----------------------------------------------------------------------------------
+
+    @app.get("/api/pets/stats")
+    async def pets_stats(_: PetsUser, days: int = Query(30, ge=1, le=PETS_MAX_DAYS)):
+        await pets.fresh()
+        return {"pets": pets.stats(days)}
 
     # ---- Pflanzen ------------------------------------------------------------------------------
 

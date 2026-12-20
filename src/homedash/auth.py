@@ -328,6 +328,8 @@ ServerUser = Annotated[User, Depends(require_page("server", "Server-Seite"))]
 NetworkUser = Annotated[User, Depends(require_page("network", "Netzwerk-Seite"))]
 # Nachrichten und Knoten im Funknetz
 MeshUser = Annotated[User, Depends(require_page("mesh", "Mesh-Seite"))]
+# Wann die Tiere draußen waren (und mit wem der Hund weg war)
+PetsUser = Annotated[User, Depends(require_page("pets", "Tiere-Seite"))]
 # Gieß-Schwellen der Pflanzen
 PlantsUser = Annotated[User, Depends(require_page("plants", "Pflanzen-Seite"))]
 

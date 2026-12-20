@@ -2,7 +2,7 @@
 export {
   mdiAirConditioner, mdiAirHumidifier, mdiArrowDown, mdiLedOn, mdiThemeLightDark, mdiArrowLeft, mdiArrowRight, mdiArrowUp,
   mdiArrowDownBox, mdiArrowUpBox, mdiBatteryCharging, mdiBedKing, mdiBellRing, mdiCamera,
-  mdiCarElectric, mdiCashCheck, mdiCash, mdiCashRemove, mdiCat, mdiChefHat, mdiChevronDown, mdiChevronUp,
+  mdiCarElectric, mdiCashCheck, mdiCash, mdiCashRemove, mdiCat, mdiChartBar, mdiChefHat, mdiChevronDown, mdiChevronUp,
   mdiCoffeeMaker, mdiCountertop, mdiDog, mdiDotsHorizontal, mdiEngine, mdiFan, mdiFire,
   mdiFloorPlan, mdiFridge, mdiGestureTapButton, mdiHeatPump, mdiHomeHeart, mdiHomeLightningBolt,
   mdiLaserPointer, mdiLightbulb, mdiLightbulbOff, mdiLightbulbGroup, mdiLock, mdiLockOpenVariant, mdiMapMarkerRadius,

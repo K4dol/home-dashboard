@@ -323,22 +323,29 @@ class HomeAssistant:
             }
         )
 
-    async def history(self, entity_ids: list[str], start: datetime, end: datetime) -> dict:
-        r = await self._get(
-            f"/api/history/period/{start.isoformat()}",
-            params={
-                "filter_entity_id": ",".join(entity_ids),
-                "end_time": end.isoformat(),
-                "minimal_response": "",
-                "no_attributes": "",
-            },
-        )
+    async def history(
+        self, entity_ids: list[str], start: datetime, end: datetime, attributes: bool = False
+    ) -> dict:
+        """Verlauf je Entität als [{s, t}]; mit attributes auch jede Änderung nur der Attribute
+        (Positionen eines Trackers) und die Attribute selbst unter "a"."""
+        params = {"filter_entity_id": ",".join(entity_ids), "end_time": end.isoformat()}
+        if attributes:
+            params["significant_changes_only"] = "0"
+        else:
+            params.update(minimal_response="", no_attributes="")
+        r = await self._get(f"/api/history/period/{start.isoformat()}", params=params)
         out: dict[str, list] = {}
         for series in r.json():
             if series:
                 eid = series[0]["entity_id"]
                 out[eid] = [
-                    {"s": p["state"], "t": p.get("last_changed") or p.get("last_updated")}
+                    {
+                        "s": p["state"],
+                        "t": (p.get("last_updated") if attributes else None)
+                        or p.get("last_changed")
+                        or p.get("last_updated"),
+                        **({"a": p.get("attributes") or {}} if attributes else {}),
+                    }
                     for p in series
                 ]
         return out

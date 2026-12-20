@@ -787,6 +787,14 @@ MODULES: tuple[Module, ...] = (
                 texts=(("kind", "Kind (dog, cat …)", "Art (dog, cat …)"),),
             ),
         ),
+        help_en="The dashboard records outings from the history (cat flap off = outside, tracker"
+        " not home = out) in data/pets.json, so the statistics reach back further than Home"
+        " Assistant's recorder. Trackers: distance only, no positions; faster than 20 km/h counts"
+        " as a trip.",
+        help_de="Das Dashboard schreibt Ausflüge aus dem Verlauf mit (Katzenklappe aus = draußen,"
+        " Tracker nicht zuhause = unterwegs), in data/pets.json – so reicht die Statistik weiter"
+        " zurück als der Recorder von Home Assistant. Tracker: nur die Strecke, keine Positionen;"
+        " schneller als 20 km/h zählt als Fahrt.",
     ),
     Module(
         "waste",

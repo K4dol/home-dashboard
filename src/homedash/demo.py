@@ -200,7 +200,52 @@ ROLE_SPECS: dict[str, Spec] = {
     "car.limit": _num(lambda t: 80.0, "%", None, 0),
     # waste
     "waste.days": _num(lambda t: 1.0, "", None, 0),
+    # pets: cat flap off = outside
+    "pets.presence": (
+        (lambda t: "off" if pet_away(t, "cat") else "on"),
+        {"device_class": "presence"},
+    ),
 }
+
+# Pets: made-up outings, the same for the same day (statistics and live state agree)
+PET_HOME = (51.0, 10.0)  # somewhere in a field, not a real address
+
+
+def pet_outings(day: int, kind: str) -> list[tuple[float, float, bool]]:
+    """(start, end, by car) of one local day (days since the epoch) for "dog" or "cat"."""
+    rng = random.Random(day * 31 + (1 if kind == "dog" else 2))
+    d0 = datetime.fromtimestamp(day * 86400 + 43200).replace(hour=0, minute=0, second=0).timestamp()
+    out = []
+    if kind == "dog":
+        for hour, minutes in ((7.2, 30), (12.5, 20), (18.0, 50)):
+            start = d0 + (hour + rng.uniform(-0.4, 0.4)) * HOUR
+            out.append((start, start + rng.uniform(0.7, 1.3) * minutes * 60, False))
+        if datetime.fromtimestamp(d0).weekday() == 6:
+            start = d0 + 14 * HOUR
+            out.insert(2, (start, start + rng.uniform(2, 3) * HOUR, True))
+    else:
+        t = d0 + rng.uniform(0, 2) * HOUR
+        while t < d0 + 22 * HOUR:
+            length = rng.uniform(0.2, 2.5) * HOUR
+            out.append((t, t + length, False))
+            t += length + rng.uniform(1, 5) * HOUR
+    return out
+
+
+def pet_away(t: float, kind: str) -> bool:
+    day = int(datetime.fromtimestamp(t).replace(hour=12).timestamp() // 86400)
+    return any(s <= t < e for d in (day - 1, day) for s, e, _ in pet_outings(d, kind))
+
+
+def pet_position(t: float, start: float, end: float, car: bool) -> tuple[float, float]:
+    """Round trip from home on a circle: a few km on foot, further by car."""
+    f = (t - start) / max(1.0, end - start)
+    r = (0.12 if car else 0.005) * math.sin(math.pi * f)
+    a = 2 * math.pi * f
+    return round(PET_HOME[0] + r * math.sin(a), 6), round(
+        PET_HOME[1] + 1.5 * r * (1 - math.cos(a)), 6
+    )
+
 
 DEVICE_CLASS_SPECS: dict[str, Spec] = {
     "temperature": _num(lambda t: 21.5 + 0.5 * wobble(t, 21), "°C", "temperature"),
@@ -272,6 +317,8 @@ class DemoHA(HomeAssistant):
         self.version = "demo"
         self._rng = random.Random(7)
         self._names: dict[str, str] = {}
+        # Pet entities (tracker or cat flap) → "dog" / "cat"
+        self.pets: dict[str, str] = {}
 
     # ---- entities of the configuration ------------------------------------------------------
 
@@ -280,6 +327,7 @@ class DemoHA(HomeAssistant):
         specs: dict[str, Spec] = {}
         fixed: dict[str, dict] = {}
         names: dict[str, str] = {}
+        pets: dict[str, str] = {}
 
         def add(eid: str, role: str | None = None, name: str | None = None) -> None:
             if not isinstance(eid, str) or "." not in eid or "*" in eid:
@@ -291,6 +339,17 @@ class DemoHA(HomeAssistant):
                 specs.setdefault(eid, ROLE_SPECS.get(role or "") or _guess_sensor(eid))
             elif domain == "binary_sensor" and role in ROLE_SPECS:
                 specs.setdefault(eid, ROLE_SPECS[role])
+                if role == "pets.presence":
+                    pets[eid] = "cat"
+            elif role == "pets.tracker":
+                pets[eid] = "dog"
+                specs.setdefault(
+                    eid,
+                    (
+                        lambda t: "not_home" if pet_away(t, "dog") else "home",
+                        {"latitude": PET_HOME[0], "longitude": PET_HOME[1], "gps_accuracy": 5},
+                    ),
+                )
             elif eid not in fixed:
                 fixed[eid] = self._initial(eid, role)
 
@@ -326,6 +385,7 @@ class DemoHA(HomeAssistant):
         if cfg.notify.camera:
             add(cfg.notify.camera)
         self.specs = specs
+        self.pets = pets
         for eid, st in fixed.items():
             st.setdefault("attributes", {})["friendly_name"] = names.get(eid) or _pretty(eid)
             if eid in self.fixed:  # keep what was switched
@@ -584,12 +644,42 @@ class DemoHA(HomeAssistant):
             out[eid] = rows
         return out
 
-    async def history(self, entity_ids: list[str], start: datetime, end: datetime) -> dict:
+    def _pet_history(self, eid: str, t0: float, t1: float, attributes: bool) -> list[dict]:
+        kind = self.pets[eid]
+        f, attrs = self.specs[eid]
+
+        def row(t: float, pos: tuple[float, float] = PET_HOME) -> dict:
+            r = {"s": str(f(t)), "t": datetime.fromtimestamp(t).astimezone().isoformat()}
+            if attributes:
+                r["a"] = {**attrs, "latitude": pos[0], "longitude": pos[1]}
+            return r
+
+        rows = [row(t0)]
+        day = int(t0 // 86400) - 1
+        while day * 86400 < t1 + 86400:
+            for s, e, car in pet_outings(day, kind):
+                for t in (s, e):
+                    if t0 < t <= t1:
+                        rows.append(row(t + (1 if t == e else 0)))
+                if attributes:
+                    t = s + 600
+                    while t < e:
+                        if t0 < t <= t1:
+                            rows.append(row(t, pet_position(t, s, e, car)))
+                        t += 600
+            day += 1
+        return sorted(rows, key=lambda r: datetime.fromisoformat(r["t"]))
+
+    async def history(
+        self, entity_ids: list[str], start: datetime, end: datetime, attributes: bool = False
+    ) -> dict:
         t0, t1 = start.timestamp(), min(end.timestamp(), time.time())
         step = max(300.0, (t1 - t0) / 288)
         out: dict[str, list] = {}
         for eid in entity_ids:
-            if eid in self.specs:
+            if eid in self.pets and eid in self.specs:
+                out[eid] = self._pet_history(eid, t0, t1, attributes)
+            elif eid in self.specs:
                 f, _ = self.specs[eid]
                 pts = []
                 t = t0

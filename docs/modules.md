@@ -348,6 +348,8 @@ Robot vacuums (Dreame and similar with room segments) are set up under `vacuum:`
 
 ## Pets (`pets`)
 
+The dashboard records outings from the history (cat flap off = outside, tracker not home = out) in data/pets.json, so the statistics reach back further than Home Assistant's recorder. Trackers: distance only, no positions; faster than 20 km/h counts as a trip.
+
 | Role | Meaning | Unit (typical) | Domains | Shape | Switchable | Example |
 |---|---|---|---|---|---|---|
 | `pets` | Pets |  | any | items | – | list of entries |
