@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 (cd web && { [ -d node_modules ] || npm ci; } && npm run build)
 rsync -az --delete --no-owner --no-group \
   --exclude .env --exclude .venv --exclude .git --exclude __pycache__ --exclude /data \
-  --exclude .pytest_cache --exclude .ruff_cache \
+  --exclude .pytest_cache --exclude .ruff_cache --exclude CLAUDE.local.md --exclude /plugins/_tests \
   --exclude web/node_modules --exclude web/.svelte-kit \
   ./ "$TARGET"
 HOST="${TARGET%%:*}"
