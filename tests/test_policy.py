@@ -101,3 +101,37 @@ def test_check_config(modules, fragment):
     with pytest.raises(ValueError, match=fragment):
         DashboardConfig(modules=modules)
     assert check_config(DashboardConfig()) == []
+
+
+def test_notify_entities_are_visible():
+    """The notifier only hears entities HA reports – everything a notification reads is visible."""
+    cfg = DashboardConfig.model_validate(
+        {
+            "notify": {
+                "camera": "camera.your_door",
+                "events": {
+                    "storm": {
+                        "entity": "sensor.your_last_strike",
+                        "to": "*",
+                        "title": "Lightning {sensor.your_distance} km",
+                        "body": "{sensor.your_strikes|names} strikes",
+                        "when": "input_boolean.your_storm_alerts",
+                        "camera": "camera.your_garden",
+                        "nearer": {"entity": "sensor.your_distance", "title": "Closer"},
+                        "clear": {"after_min": 30, "title": "Over", "body": "{sensor.your_gust}"},
+                    }
+                },
+            }
+        }
+    )
+    visible, controls = access(cfg)
+    assert {
+        "camera.your_door",
+        "sensor.your_last_strike",
+        "sensor.your_distance",
+        "sensor.your_strikes",
+        "input_boolean.your_storm_alerts",
+        "camera.your_garden",
+        "sensor.your_gust",
+    } <= visible
+    assert not controls

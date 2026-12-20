@@ -123,9 +123,34 @@ def access(cfg: DashboardConfig) -> tuple[set[str], set[str]]:
             visible.add(plant.moisture)
             if plant.battery:
                 visible.add(plant.battery)
+    visible.update(notify_entities(cfg))
     visible.update(cfg.extra.entities)
     control.update(cfg.extra.controls)
     return visible - control, control
+
+
+# {sensor.x} or {sensor.x|table} in the texts of a notification
+_PLACEHOLDER = re.compile(r"\{([a-z_]+\.[a-z0-9_]+)(?:\|[a-z_]+)?\}")
+
+
+def notify_entities(cfg: DashboardConfig) -> set[str]:
+    """Everything the notifications read: Home Assistant only reports allowed entities."""
+    n = cfg.notify
+    out = {n.camera} if n.camera else set()
+    for ev in n.events.values():
+        out.add(ev.entity)
+        texts = [ev.title, ev.body]
+        if ev.when:
+            out.add(ev.when)
+        if isinstance(ev.camera, str):
+            out.add(ev.camera)
+        if ev.nearer:
+            out.add(ev.nearer.entity)
+        if ev.clear:
+            texts += [ev.clear.title, ev.clear.body]
+        for text in texts:
+            out.update(_PLACEHOLDER.findall(text))
+    return out
 
 
 def pages(cfg: DashboardConfig, e: EnvSettings | None = None) -> list[str]:

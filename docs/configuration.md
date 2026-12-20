@@ -148,6 +148,9 @@ notify:
 More fields (`at`, `when`, `skip`, `clear`, `delay_s`, `nearer`, `lookups`) are documented in
 [`src/homedash/config.py`](../src/homedash/config.py) (`NotifyEvent`).
 
+Every entity a notification reads (`entity`, `when`, `camera`, `nearer` and `{sensor.…}` in the
+texts) is visible to the browser too, read only.
+
 Web push needs HTTPS (a reverse proxy with a certificate). On plain HTTP the settings say so.
 
 ## Camera live view (go2rtc)
