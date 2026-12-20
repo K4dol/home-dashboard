@@ -1,0 +1,23 @@
+services:
+  homedash:
+    build: .
+    image: homedash:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: ${TZ:-UTC}
+      DATA_DIR: /app/data
+    volumes:
+      # users, session key and dashboard.yaml (written by the setup page)
+      - homedash-data:/app/data
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  homedash-data:

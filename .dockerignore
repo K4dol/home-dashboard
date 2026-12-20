@@ -1,0 +1,11 @@
+.env
+.venv
+.git
+data
+web/node_modules
+web/build
+web/.svelte-kit
+**/__pycache__
+plugins
+web/src/plugins
+config/dashboard.yaml

@@ -1,0 +1,17 @@
+[Unit]
+Description=go2rtc (camera live view and talk-back for the home dashboard)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=homedash
+Group=homedash
+# Camera access (CAMERA_HOST, CAMERA_USER, CAMERA_PASSWORD …) – referenced in go2rtc.yaml
+EnvironmentFile=/opt/homedash/.env
+ExecStart=/usr/local/bin/go2rtc -config /opt/homedash/deploy/go2rtc.yaml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,23 @@
+[Unit]
+Description=Home dashboard (homedash)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=homedash
+Group=homedash
+WorkingDirectory=/opt/homedash
+EnvironmentFile=/opt/homedash/.env
+Environment=PYTHONUNBUFFERED=1 DATA_DIR=/var/lib/homedash
+# Users, session key and dashboard.yaml
+StateDirectory=homedash
+StateDirectoryMode=0700
+ExecStart=/opt/homedash/.venv/bin/python -m homedash.app
+Restart=on-failure
+RestartSec=5
+# Log in the settings (journalctl)
+SupplementaryGroups=systemd-journal
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="de" data-area="zuhause">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Start colour = first area; the app then colours the status bar per area -->
+    <meta name="theme-color" content="#b9442c" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="application-name" content="Home" />
+    <meta name="apple-mobile-web-app-title" content="Home" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icon-180.png" />
+    <title>Home</title>
+    <script>
+      // Hell/dunkel vor dem ersten Bild setzen, damit nichts aufblitzt
+      try {
+        var t = localStorage.getItem('zuhause-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div style="display: contents">%sveltekit.body%</div>
+  </body>
+</html>

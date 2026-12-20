@@ -1,0 +1,213 @@
+# Example configuration of Home Dashboard.
+#
+# Copy it to data/dashboard.yaml (or point CONFIG_FILE in .env to your copy) and replace the
+# placeholders (sensor.your_…) with the entity ids of your Home Assistant. Everything here can
+# also be edited in the browser: Settings → Setup. Delete whole modules you do not need – a
+# missing module is simply off, an empty role only hides its part of a page.
+#
+# The browser only ever sees the entities named in this file and may only switch the ones in
+# roles marked "control" (see docs/configuration.md for the full list of roles).
+# With DEMO=true in .env the dashboard runs on made-up values for exactly these entities.
+
+general:
+  title: Home
+  language: en          # en or de – everyone can switch in the settings
+  locale: ""            # number/date format, e.g. en-US or de-AT; empty = by language
+
+modules:
+  # People at home (overview header)
+  people:
+    entities:
+      persons: [person.your_person_1, person.your_person_2]
+
+  # Quick actions on the overview: helpers, scenes or scripts
+  modes:
+    entities:
+      modes:
+        - { name: Movie, icon: movie-open, entity: input_boolean.your_movie_mode }
+        - { name: Guests, icon: account-group, entity: input_boolean.your_guest_mode }
+      all_off: script.your_all_lights_off
+
+  # Weather: forecast plus (optional) your own weather station
+  weather:
+    entities:
+      forecast: weather.your_forecast
+      temperature: sensor.your_outdoor_temperature
+      humidity: sensor.your_outdoor_humidity
+      dewpoint: sensor.your_dewpoint
+      pressure: sensor.your_relative_pressure
+      wind_speed: sensor.your_wind_speed
+      wind_gust: sensor.your_wind_gust
+      wind_direction: sensor.your_wind_direction
+      uv_index: sensor.your_uv_index
+      solar_radiation: sensor.your_solar_radiation
+      rain_rate: sensor.your_rain_rate
+      rain_day: sensor.your_daily_rain
+    options:
+      radar_lat: 0      # rain radar map centre, a rough value is enough (e.g. 48.2); 0 = no radar
+      radar_lng: 0
+
+  # Power and PV: any inverter or battery system with power sensors in W or kW.
+  # Only pv_power, home_power and grid_power are needed for the energy flow; everything else
+  # adds cards.
+  energy:
+    entities:
+      pv_power: sensor.your_pv_power
+      home_power: sensor.your_house_consumption
+      grid_power: sensor.your_grid_power            # positive = import, negative = export
+      battery_power: sensor.your_battery_power      # positive = discharging
+      battery_soc: sensor.your_battery_soc
+      grid_import_energy: sensor.your_grid_import_energy
+      grid_export_energy: sensor.your_grid_export_energy
+      battery_charge_energy: sensor.your_battery_charged_energy
+      battery_discharge_energy: sensor.your_battery_discharged_energy
+      pv_strings:
+        - { name: Roof, power: [sensor.your_pv_roof_power], energy: [sensor.your_pv_roof_energy] }
+      consumers:
+        - { name: Washing machine, icon: washing-machine, power: sensor.your_washer_plug_power, energy: sensor.your_washer_plug_energy }
+        - { name: Office, icon: desk, power: sensor.your_office_plug_power, energy: sensor.your_office_plug_energy }
+      price: sensor.your_electricity_price          # dynamic tariff, per kWh
+    options:
+      currency: "€"
+      price_markup: 0.0     # added to the market price (grid fees, supplier markup)
+      price_vat: 0          # VAT on top of the market price in %, e.g. 20
+      price_cheap: 0        # optional lines in the price chart (end price per kWh), 0 = none
+      price_expensive: 0
+
+  # Heat pump (any brand – fill in what your integration offers)
+  heating:
+    entities:
+      compressor: binary_sensor.your_compressor_running
+      outdoor_temperature: sensor.your_heat_pump_outdoor_temperature
+      hot_water: sensor.your_hot_water_temperature
+      supply: sensor.your_supply_temperature
+      return: sensor.your_return_temperature
+      power: sensor.your_heat_pump_power
+      energy_produced: sensor.your_heat_produced
+      energy_used: sensor.your_heat_pump_energy
+
+  # Electric car: wallbox (e.g. evcc) and car integration; TeslaMate adds trips (.env)
+  car:
+    entities:
+      soc: sensor.your_car_battery
+      range: sensor.your_car_range
+      charging: binary_sensor.your_car_charging
+      connected: binary_sensor.your_car_plugged_in
+      charge_power: sensor.your_wallbox_power
+      energy: sensor.your_wallbox_energy
+      mode: select.your_wallbox_mode
+      climate: climate.your_car_climate
+
+  # Security camera (Reolink and others). `device` finds the detection sensors and buttons of
+  # a Reolink camera by name (binary_sensor.<device>_person …). Live view needs go2rtc.
+  camera:
+    entities:
+      camera: camera.your_front_door
+      detections:
+        - { name: Person, icon: walk, entity: binary_sensor.your_front_door_person }
+        - { name: Vehicle, icon: car, entity: binary_sensor.your_front_door_vehicle }
+    options:
+      stream: front_door
+      talk: front_door_talk
+
+  # Washers, dryers, coffee machines, dehumidifiers … everything that "runs"
+  appliances:
+    entities:
+      appliances:
+        - name: Washing machine
+          icon: washing-machine
+          state: sensor.your_washer_state
+          remaining: sensor.your_washer_remaining_minutes
+          power: sensor.your_washer_power
+        - name: Coffee machine
+          icon: coffee-maker
+          switch: switch.your_coffee_machine
+          power: sensor.your_coffee_machine_power
+
+  # Rubbish collection (e.g. waste_collection_schedule)
+  waste:
+    entities:
+      days: sensor.your_waste_days_until_next
+
+  # Own notices on the overview: shown while the condition holds
+  notices:
+    entities:
+      notices:
+        - { name: Window open, icon: window-open-variant, entity: binary_sensor.your_window, when: "on", text: Close the window before you leave }
+
+# Rooms: lights, blinds, climate and more per room. Rooms with the same group share a tab.
+rooms:
+  - id: living
+    name: Living room
+    icon: sofa
+    group: Ground floor
+    lights:
+      - { entity: light.your_living_room_ceiling, name: Ceiling }
+      - { entity: light.your_living_room_lamp, name: Floor lamp }
+    covers:
+      - { entity: cover.your_living_room_blind }
+    climates:
+      - { entity: climate.your_living_room }
+    sensors:
+      - { entity: sensor.your_living_room_temperature, name: Temperature }
+  - id: kitchen
+    name: Kitchen
+    icon: countertop
+    group: Ground floor
+    lights:
+      - { entity: light.your_kitchen }
+    switches:
+      - { entity: switch.your_kitchen_socket, name: Socket }
+  - id: bedroom
+    name: Bedroom
+    icon: bed
+    group: Upstairs
+    lights:
+      - { entity: light.your_bedroom }
+    covers:
+      - { entity: cover.your_bedroom_blind }
+
+# Robot vacuums (Dreame, Roborock … with rooms as segments)
+vacuum:
+  upstairs:
+    entity: vacuum.your_robot
+    name: Robot
+    presets:
+      - { key: all, label: Whole home, icon: home }
+
+# Live view and talk-back through go2rtc (deploy/go2rtc.example.yaml); stream name → label
+live:
+  streams:
+    front_door: Front door
+  talk: front_door_talk
+
+# Web push notifications. Every user switches them on per phone in Settings → Notifications.
+notify:
+  camera: camera.your_front_door        # snapshot for events with camera: true
+  groups:
+    camera:
+      title: Front door
+      info: Person or vehicle at the front door, with snapshot
+  events:
+    person:
+      { entity: binary_sensor.your_front_door_person, group: camera, title: Person detected,
+        body: Front door, camera: true, url: /camera/, icon: walk }
+    vehicle:
+      { entity: binary_sensor.your_front_door_vehicle, group: camera, title: Vehicle detected,
+        body: Front door, camera: true, url: /camera/, icon: car }
+    washer:
+      entity: sensor.your_washer_state
+      to: finished
+      title: Washing machine done
+      body: The laundry can come out
+      url: /devices/
+      icon: washing-machine
+      info: When the washing machine has finished
+
+# Links on the server page (services in your network)
+links: []
+
+# Entities for your own extensions (plugins), glob patterns allowed
+extra:
+  entities: []
+  controls: []

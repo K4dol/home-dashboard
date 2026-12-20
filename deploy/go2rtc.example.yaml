@@ -1,0 +1,25 @@
+# go2rtc for the dashboard: live view over WebRTC and talk-back. Install go2rtc next to the
+# dashboard (https://github.com/AlexxIT/go2rtc) and start it with this file. Credentials come
+# from the environment (CAMERA_HOST, CAMERA_USER, CAMERA_PASSWORD) – put special characters in
+# the password URL-encoded (@ → %40, : → %3A). The stream names must match `live` in the
+# dashboard configuration and the camera module options (stream, talk).
+api:
+  listen: 127.0.0.1:1984 # only the dashboard backend talks to go2rtc, never the browser
+rtsp:
+  listen: 127.0.0.1:8554 # internal, for the ffmpeg sources
+webrtc:
+  listen: :8555 # picture and sound straight to the browser; forward TCP+UDP 8555 for use away
+  candidates:
+    - YOUR_SERVER_IP:8555 # address of this machine in your network
+    - stun:8555 # away from home: public address via STUN
+log:
+  level: info
+
+streams:
+  # View only, without back channel (Reolink: sub stream in H.264; H.265 rarely plays in browsers)
+  front_door:
+    - rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAMERA_HOST}:554/Preview_01_sub#backchannel=0
+    - ffmpeg:front_door#audio=opus # camera sound (AAC) converted for WebRTC
+  # Talk-back: only the back channel; the picture keeps running through "front_door"
+  front_door_talk:
+    - rtsp://${CAMERA_USER}:${CAMERA_PASSWORD}@${CAMERA_HOST}:554/Preview_01_sub

@@ -1,0 +1,25 @@
+# Secrets and your own setup – never commit
+.env
+/data/
+/config/dashboard.yaml
+/config/local/
+/plugins/
+/web/src/plugins/
+/deploy/go2rtc.yaml
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+
+# Frontend
+web/node_modules/
+web/build/
+web/.svelte-kit/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+CLAUDE.local.md
