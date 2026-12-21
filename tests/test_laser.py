@@ -2,7 +2,17 @@ import asyncio
 
 from homedash.app import make_laser
 from homedash.config import DashboardConfig, ModuleConfig
-from homedash.laser import ESTIMATE_AFTER_S, DemoLaser, Laser, Status, parse, telnet_query
+from homedash.laser import (
+    ESTIMATE_AFTER_S,
+    KIND,
+    NOTIFY_MIN_S,
+    DemoLaser,
+    Laser,
+    Status,
+    message,
+    parse,
+    telnet_query,
+)
 
 IDLE = "<Idle|MPos:0.000,0.000,0.000|FS:0,0|Pn:P>"
 
@@ -127,3 +137,44 @@ def test_make_laser():
 
 def test_api_without_laser(logged_in):
     assert logged_in.get("/api/laser").status_code == 404
+
+
+async def test_notification_when_done_not_for_framing_or_power_cut():
+    sent = []
+
+    async def notify(kind, payload):
+        sent.append((kind, payload))
+        return 1
+
+    clock = Clock()
+    replies = iter(
+        [
+            "<Run|FS:600,0>",  # Rahmen abfahren
+            IDLE,
+            "<Run|SD:0.0,/sd/Coaster.gc>",
+            "<Run|SD:60.0,/sd/Coaster.gc>",
+            IDLE,
+            "<Run|SD:10.0,/sd/b.gc>",
+            None,  # Steckdose aus
+        ]
+    )
+
+    async def query():
+        return next(replies)
+
+    las = Laser("192.0.2.10", query=query, clock=clock, notify=notify)
+    for step in (30, 10, 1500, 1500, 10, NOTIFY_MIN_S * 2, 10):
+        await las.poll()
+        clock.t += step
+    assert len(sent) == 1, "nur der echte Auftrag, kein Rahmen, kein Ausschalten"
+    kind, note = sent[0]
+    assert kind == KIND
+    assert note["title"] == "Laser fertig" and note["body"] == "Coaster.gc · 50 min"
+    assert note["url"] == "/devices/#laser"
+
+
+def test_message_alarm_and_long_job():
+    job = {"file": None, "start": 0.0, "end": 5400.0, "done": False, "alarm": True}
+    assert message(job)["title"] == "Laser abgebrochen"
+    assert message(job)["body"] == "Auftrag: Alarm nach 1 h 30 min"
+    assert message({**job, "end": 60.0}) is None

@@ -65,6 +65,7 @@ from homedash.config import (
 )
 from homedash.ha import HAError, HomeAssistant
 from homedash.hostsensors import HostSensors
+from homedash.laser import KIND as LASER_KIND
 from homedash.laser import DemoLaser, Laser
 from homedash.layouts import LayoutBody, LayoutStore
 from homedash.live import relay, ws_url
@@ -283,6 +284,13 @@ def create_app(
         " und wenn er wieder da ist",
     )
     laser = make_laser(cfg, e.demo)
+    if laser is not None:
+        laser.notify = notifier.send
+        notifier.extra[LASER_KIND] = Extra(
+            "Laser fertig",
+            "devices",
+            info="Wenn ein Auftrag fertig ist oder mit Alarm abbricht (ab 2 Minuten Laufzeit)",
+        )
     recordings = Recordings(
         e.nas_host,
         e.nas_share,

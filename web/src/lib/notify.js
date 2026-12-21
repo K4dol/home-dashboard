@@ -37,6 +37,7 @@ export const NOTIFY_ICONS = {
   mesh_channel: i.mdiForum,
   mesh_node: i.mdiRadioTower,
   plants: i.mdiWateringCan,
+  laser_done: i.mdiLaserPointer,
   shelly: i.mdiLanDisconnect
 };
 

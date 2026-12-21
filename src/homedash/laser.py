@@ -8,6 +8,9 @@ Why telnet and not the websocket of the web interface: ESP3D allows one "active"
 client, so polling there would keep kicking an open web interface out. The telnet port takes one
 client too, but only for a fraction of a second per query.
 
+When a job ends (or stops with an alarm) a push notification goes out (kind ``laser_done``) –
+not for short runs such as framing the work piece before engraving.
+
 A status report looks like ``<Run|MPos:…|FS:1200,800|SD:42.17,/sd/job.gc>``; the ``SD`` field
 is there only while a job runs from the SD card (bytes read, so the estimate is rough).
 Jobs streamed from a computer have no progress – then only "running since" is known.
@@ -35,6 +38,10 @@ ESTIMATE_AFTER_S = 60
 ESTIMATE_AFTER_PCT = 1.0
 # A job that ended stays visible as "done" for this long
 DONE_KEEP_S = 6 * 3600
+# Shorter jobs (framing, test lines) send no notification
+NOTIFY_MIN_S = 120
+
+KIND = "laser_done"
 
 _REPORT = re.compile(rb"<([^>]*)>")
 
@@ -42,6 +49,7 @@ _REPORT = re.compile(rb"<([^>]*)>")
 BUSY = {"Run", "Hold", "Door"}
 
 Query = Callable[[], Awaitable[str | None]]
+Notify = Callable[[str, dict], Awaitable[int]]
 
 
 @dataclass
@@ -106,8 +114,10 @@ class Laser:
         port: int = 8080,
         query: Query | None = None,
         clock: Callable[[], float] = time.time,
+        notify: Notify | None = None,
     ):
         self.host = host
+        self.notify = notify
         self.port = port
         self.query = query or (lambda: telnet_query(self.host, self.port))
         self.clock = clock
@@ -135,18 +145,24 @@ class Laser:
     async def poll(self) -> None:
         raw = await self.query()
         s = parse(raw) if raw else None
-        self.update(s)
+        ended = self.update(s)
+        if ended and self.notify is not None:
+            msg = message(ended)
+            if msg:
+                await self.notify(KIND, msg)
 
-    def update(self, s: Status | None) -> None:
+    def update(self, s: Status | None) -> dict | None:
+        """Take a status report (None = no answer); returns the job if it just ended."""
         now = self.clock()
+        ended = None
         if s is None:
             # Switched off or out of reach: a running job is over (we do not know how)
             if self.job is not None:
-                self._finish(now, done=False)
+                ended = self._finish(now, done=False)
             self.online = False
             self.status = None
             self._tick = None
-            return
+            return ended
         self.online = True
         self.seen = now
         busy = s.state in BUSY or s.progress is not None
@@ -164,10 +180,11 @@ class Laser:
             job["progress"] = s.progress
             self._tick = now
         elif self.job is not None:
-            self._finish(now, done=s.state != "Alarm", alarm=s.state == "Alarm")
+            ended = self._finish(now, done=s.state != "Alarm", alarm=s.state == "Alarm")
         self.status = s
+        return ended
 
-    def _finish(self, now: float, done: bool, alarm: bool = False) -> None:
+    def _finish(self, now: float, done: bool, alarm: bool = False) -> dict:
         job = self.job or {}
         self.last = {
             "file": job.get("file"),
@@ -178,6 +195,7 @@ class Laser:
         }
         self.job = None
         self._tick = None
+        return self.last
 
     def remaining_s(self) -> float | None:
         """Seconds left from the progress per running second since the first observation."""
@@ -214,6 +232,25 @@ class Laser:
         if self.last is not None and now - self.last["end"] < DONE_KEEP_S:
             out["last"] = {k: ms(v) if k in ("start", "end") else v for k, v in self.last.items()}
         return out
+
+
+def _duration(s: float) -> str:
+    m = round(s / 60)
+    return f"{m} min" if m < 60 else f"{m // 60} h {m % 60:02d} min"
+
+
+def message(job: dict) -> dict | None:
+    """Push notification for a job that ended; None for short runs and power cuts."""
+    start = job.get("start")
+    took = job["end"] - (job["end"] if start is None else start)
+    if not (job.get("done") or job.get("alarm")) or took < NOTIFY_MIN_S:
+        return None
+    what = job.get("file") or "Auftrag"
+    if job.get("alarm"):
+        title, body = "Laser abgebrochen", f"{what}: Alarm nach {_duration(took)}"
+    else:
+        title, body = "Laser fertig", f"{what} · {_duration(took)}"
+    return {"title": title, "body": body, "tag": KIND, "url": "/devices/#laser"}
 
 
 class DemoLaser(Laser):
