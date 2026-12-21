@@ -9,6 +9,7 @@
   import { weatherIcon } from '$lib/weather.js';
   import { lightAuto } from '$lib/automatik.js';
   import { appliances, status } from '$lib/appliances.js';
+  import { laser, laserStatus, watchLaser } from '$lib/laser.svelte.js';
   import { babyActive, babyCrying } from '$lib/babycam.js';
   import { session } from '$lib/session.svelte.js';
   import { ACTIVITY, active, activity, robots, roomName } from '$lib/vacuum.js';
@@ -92,6 +93,13 @@
         title: grid === 'outage' ? t('Stromausfall') : t('Notstrom aktiv'),
         sub: t('{a} · {b} {c} % · {d} {e}', { a: grid === 'outage' ? t('Kein Netz') : t('Quelle: {src}', { src: label(src) }), b: t('Akku'), c: fmt(num(E('battery_soc')), 0), d: t('Haus'), e: fmtW(watts(E('home_power'))) }),
         href: '/energy/'
+      });
+    }
+    const lastJob = on('laser') ? laser.data?.last : null;
+    if (lastJob?.done && Date.now() - lastJob.end < LASER_DONE_MS) {
+      out.push({
+        icon: i.mdiLaserPointer, tone: 'green', href: '/devices/#laser', title: t('Laser ist fertig'),
+        sub: `${lastJob.file ? `${lastJob.file} · ` : ''}${fmtAgo(lastJob.end)}`
       });
     }
     for (const a of appliances()) {
@@ -181,6 +189,10 @@
         sub: `${fmt(num(`${pre}print_progress`), 0)} % · Layer ${st(`${pre}current_layer`) ?? '–'} · ${label(st(`${pre}current_stage`))}`
       });
     }
+    const lz = laserStatus(laser.data);
+    if (on('laser') && lz.running) {
+      out.push({ icon: i.mdiLaserPointer, tone: lz.tone, title: t('Laser'), href: '/devices/#laser', sub: lz.sub || lz.word });
+    }
     for (const a of appliances()) {
       const s = status(a);
       if (s.running) {
@@ -225,6 +237,9 @@
 
   // ---- Chapter: the situation at a glance --------------------------------------------------
   let now = $state(new Date());
+  // Laser: status from the backend, only while the overview is open
+  const LASER_DONE_MS = 3600000;
+  $effect(() => watchLaser());
   $effect(() => {
     const timer = setInterval(() => (now = new Date()), 60000);
     return () => clearInterval(timer);

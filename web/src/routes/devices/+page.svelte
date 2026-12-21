@@ -1,5 +1,5 @@
 <script>
-  // Devices: robot vacuums, 3D printer, pool and every configured appliance. Each section shows
+  // Devices: robot vacuums, 3D printer, laser, pool and every configured appliance. Each section shows
   // up only when its module is switched on.
   import { appliances } from '$lib/appliances.js';
   import { inOrder } from '$lib/arrange.svelte.js';
@@ -17,6 +17,7 @@
   import Chips from '$lib/ui/Chips.svelte';
   import Control from '$lib/ui/Control.svelte';
   import Fan from '$lib/ui/Fan.svelte';
+  import LaserCard from '$lib/ui/LaserCard.svelte';
   import Light from '$lib/ui/Light.svelte';
   import NumberCtl from '$lib/ui/NumberCtl.svelte';
   import Section from '$lib/ui/Section.svelte';
@@ -48,6 +49,7 @@
   const jump = $derived([
     conf.vacuum.length && ['vacuum', t('Staubsauger'), i.mdiRobotVacuum],
     printer && on('printer') && ['printer', t('3D-Drucker'), i.mdiPrinter3d],
+    on('laser') && ['laser', t('Laser'), i.mdiLaserPointer],
     on('pool') && ['pool', t('Pool'), i.mdiPool],
     ...list.map((a) => [a.id, a.name, a.path])
   ].filter(Boolean));
@@ -62,7 +64,7 @@
 {/if}
 
 {#if !jump.length}
-  <p class="muted">{t('Noch keine Geräte eingerichtet – unter Einstellungen → Einrichtung lassen sich Staubsauger, 3D-Drucker, Pool und Geräte hinzufügen.')}</p>
+  <p class="muted">{t('Noch keine Geräte eingerichtet – unter Einstellungen → Einrichtung lassen sich Staubsauger, 3D-Drucker, Laser, Pool und Geräte hinzufügen.')}</p>
 {/if}
 
 <Arrange page="devices">
@@ -95,6 +97,12 @@
             confirm={k === 'stop' ? t('Wirklich abbrechen?') : undefined} />
         {/each}
       </Chips>
+    </Section>
+  {/if}
+
+  {#if on('laser')}
+    <Section id="laser" icon={i.mdiLaserPointer} title={t('Laser')}>
+      <LaserCard />
     </Section>
   {/if}
 

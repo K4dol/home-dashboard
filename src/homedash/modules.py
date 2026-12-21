@@ -750,6 +750,51 @@ MODULES: tuple[Module, ...] = (
         ),
     ),
     Module(
+        "laser",
+        "Laser engraver",
+        "Laser",
+        "laser-pointer",
+        ("devices",),
+        roles=(
+            C(
+                "switch",
+                SWITCH,
+                "Power switch",
+                "Schalter",
+                help_en="Smart plug of the laser (optional).",
+                help_de="Steckdose des Lasers (optional).",
+            ),
+            R("power", S, "Power", "Leistung"),
+        ),
+        options=(
+            Option(
+                "host",
+                "str",
+                "",
+                "Address of the laser",
+                "Adresse des Lasers",
+                help_en="GRBL on an ESP32 (Grbl_Esp32/ESP3D web interface): IP or host name. "
+                "The dashboard reads the status over the telnet data port – state, progress "
+                "of a job from the SD card and when it ends.",
+                help_de="GRBL auf einem ESP32 (Grbl_Esp32/ESP3D-Weboberfläche): IP oder "
+                "Hostname. Das Dashboard liest den Status über den Telnet-Datenport – Zustand, "
+                "Fortschritt eines Auftrags von der SD-Karte und wann er fertig ist.",
+            ),
+            Option(
+                "port",
+                "int",
+                8080,
+                "Telnet data port",
+                "Telnet-Datenport",
+                help_en="Shown in the web interface ([ESP420] → Data port).",
+                help_de="Steht in der Weboberfläche ([ESP420] → Data port).",
+            ),
+        ),
+        help_en="Laser engraver with GRBL firmware: running or not, progress and estimated end.",
+        help_de="Lasergravierer mit GRBL-Firmware: läuft oder nicht, Fortschritt und "
+        "voraussichtliches Ende.",
+    ),
+    Module(
         "pool",
         "Pool",
         "Pool",

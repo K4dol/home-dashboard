@@ -39,6 +39,7 @@ from homedash.auth import (
     CarUser,
     ControlUser,
     CurrentUser,
+    DevicesUser,
     GuestStore,
     LoginRateLimiter,
     MeshUser,
@@ -64,6 +65,7 @@ from homedash.config import (
 )
 from homedash.ha import HAError, HomeAssistant
 from homedash.hostsensors import HostSensors
+from homedash.laser import DemoLaser, Laser
 from homedash.layouts import LayoutBody, LayoutStore
 from homedash.live import relay, ws_url
 from homedash.logs import LEVELS, UNITS, LogsError, journal
@@ -280,6 +282,7 @@ def create_app(
         info=f"Ein Shelly fehlt Home Assistant länger als {cfg.shelly.offline_after_min} Minuten,"
         " und wenn er wieder da ist",
     )
+    laser = make_laser(cfg, e.demo)
     recordings = Recordings(
         e.nas_host,
         e.nas_share,
@@ -300,6 +303,8 @@ def create_app(
             tasks.append(asyncio.create_task(mesh.run()))
         if plants.configured:
             tasks.append(asyncio.create_task(plants.run()))
+        if laser is not None:
+            tasks.append(asyncio.create_task(laser.run()))
         # Läuft immer: Tiere lassen sich in der Einrichtung später dazunehmen
         tasks.append(asyncio.create_task(pets.run()))
         if server.sensors:
@@ -981,6 +986,14 @@ def create_app(
         await pets.fresh()
         return {"pets": pets.stats(days)}
 
+    # ---- Laser ---------------------------------------------------------------------------------
+
+    @app.get("/api/laser")
+    async def laser_status(_: DevicesUser):
+        if laser is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Kein Laser eingerichtet.")
+        return laser.snapshot()
+
     # ---- Pflanzen ------------------------------------------------------------------------------
 
     @app.get("/api/plants")
@@ -1069,6 +1082,17 @@ class SpaFiles(StaticFiles):
             if exc.status_code != 404 or path.startswith("api/") or not fallback.is_file():
                 raise
             return FileResponse(fallback, headers={"Cache-Control": "no-cache"})
+
+
+def make_laser(cfg: DashboardConfig, demo: bool) -> Laser | None:
+    """The laser of the module "laser", if it is on and has an address (demo: a made-up job)."""
+    if not setup_mod.enabled(cfg, "laser"):
+        return None
+    if demo:
+        return DemoLaser()
+    opts = cfg.modules["laser"].options
+    host = str(opts.get("host") or "").strip()
+    return Laser(host, int(opts.get("port") or 8080)) if host else None
 
 
 def can_restart() -> bool:

@@ -27,6 +27,7 @@ Example placeholders follow the pattern `sensor.your_…`; replace them with you
 | [Appliances](#appliances) | `appliances` | overview, devices |
 | [Robot vacuum](#vacuum) | `vacuum` | overview, devices |
 | [3D printer](#printer) | `printer` | overview, devices |
+| [Laser engraver](#laser) | `laser` | devices |
 | [Pool](#pool) | `pool` | devices |
 | [Pets](#pets) | `pets` | overview, pets |
 | [Waste collection](#waste) | `waste` | overview |
@@ -328,6 +329,22 @@ Robot vacuums (Dreame and similar with room segments) are set up under `vacuum:`
 | `lights` | Lights |  | `light` | many | yes | `light.your_lights` |
 | `fans` | Fans |  | `fan` | many | yes | `fan.your_fans` |
 | `camera` | Camera |  | `camera`, `image` | one | – | `camera.your_camera` |
+
+<a id="laser"></a>
+
+## Laser engraver (`laser`)
+
+Laser engraver with GRBL firmware: running or not, progress and estimated end.
+
+| Role | Meaning | Unit (typical) | Domains | Shape | Switchable | Example |
+|---|---|---|---|---|---|---|
+| `switch` | Power switch – Smart plug of the laser (optional). |  | `switch`, `input_boolean`, `light`, `fan` | one | yes | `switch.your_switch` |
+| `power` | Power | W or kW | `sensor` | one | – | `sensor.your_power` |
+
+| Option | Meaning | Type | Default |
+|---|---|---|---|
+| `host` | Address of the laser – GRBL on an ESP32 (Grbl_Esp32/ESP3D web interface): IP or host name. The dashboard reads the status over the telnet data port – state, progress of a job from the SD card and when it ends. | str | `''` |
+| `port` | Telnet data port – Shown in the web interface ([ESP420] → Data port). | int | `8080` |
 
 <a id="pool"></a>
 
